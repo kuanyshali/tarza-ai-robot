@@ -284,6 +284,7 @@ wget -c https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip && unzi
 | `AISANA_DIALOG_TIMEOUT` | `12` | Realtime: секунд без имени после ответа |
 | `AISANA_PLAYBACK_LEAD_MS` | `300` | Тишина перед каждым ответом, чтобы колонка Xiaomi не съедала первые слоги |
 | `AISANA_ECHO_TAIL_SECONDS` | `1.0` | Сколько секунд после её речи микрофон ещё выключен (защита от эха) |
+| `AISANA_SPEAK_ARM_PROBLEMS` | `0` | 1 = вслух сообщать об ошибках датчиков рук после движения (по умолчанию только в лог) |
 | `AISANA_REALTIME_MODEL` | `gpt-realtime-2.1` | Модель realtime (полная; `gpt-realtime-2.1-mini` в ~3 раза дешевле) |
 | `AISANA_REALTIME_VOICE` | `marin` | Голос: `shimmer`, `coral`, `sage`, `marin` — женские; `alloy`, `ballad`, `verse`, `ash`, `echo`, `cedar` |
 | `AISANA_REALTIME_STT_MODEL` | `gpt-transcribe` | Распознавание речи; если ключ его не поддерживает, сама переходит на `gpt-4o-mini-transcribe` |

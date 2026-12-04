@@ -921,6 +921,19 @@ class PanelArmTests(unittest.TestCase):
         self.assertGreater(session.wave_id, wave)          # the wave timer won't move the arm
 
 
+class SilentArmProblemTests(unittest.TestCase):
+    def test_arm_problems_are_not_spoken(self):
+        # Owner, Dec 4: no "Left arm moved wrong..." at the end of a wave.
+        session, _ = make_session()
+        spoken = []
+        session.report_problem = lambda *a, **k: spoken.append(a)
+        session.report_arm_problem(['LEFT STEPPER STOPPED: moving the wrong way.'])
+        real, rt.SPEAK_ARM_PROBLEMS = rt.SPEAK_ARM_PROBLEMS, False
+        self.addCleanup(setattr, rt, 'SPEAK_ARM_PROBLEMS', real)
+        session.report_arm_problem(['LEFT STEPPER STOPPED: moving the wrong way.'])
+        self.assertEqual(spoken, [])
+
+
 class JapaneseTests(unittest.TestCase):
     """Owner, Nov 27: asked in Japanese, she answers in Japanese (no mix-up)."""
 
@@ -1206,7 +1219,10 @@ class ArmVerificationTests(unittest.TestCase):
         self.assertEqual(session.arm.calls, [])
         self.assertIn('В какую позицию', result)
 
-    def test_sensor_problem_is_spoken(self):
+    def test_sensor_problem_is_spoken_when_enabled(self):
+        # Spoken only with AISANA_SPEAK_ARM_PROBLEMS=1 (Dec 4: silent by default).
+        real, rt.SPEAK_ARM_PROBLEMS = rt.SPEAK_ARM_PROBLEMS, True
+        self.addCleanup(setattr, rt, 'SPEAK_ARM_PROBLEMS', real)
         session, sent = make_session()
         session.arm = FakeArm()
         say(session, 'i9', 'руки в позицию ноль')

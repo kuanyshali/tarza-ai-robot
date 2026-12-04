@@ -323,6 +323,7 @@ FACE_GREET_MINUTES = float(os.environ.get('AISANA_FACE_GREET_MINUTES', '30'))
 POSSESSIVE_RE = re.compile(r'\b(?:мой|моя|моё|мое|мои|my)\b', re.I)
 THING_FILLER_RE = re.compile(r'\b(?:мой|моя|моё|мое|мои|наш|наша|наше|этот|эту|эта|это|вот|my|our|this|the)\b', re.I)
 
+SPEAK_ARM_PROBLEMS = os.environ.get('AISANA_SPEAK_ARM_PROBLEMS', '0') == '1'
 WAVE_SECONDS = float(os.environ.get('AISANA_WAVE_SECONDS', '10'))   # Nov 27: the slow shoulder needs ~6 s to rise
 # "Айсана, танцуй": arms up, right hand waves, she spins with her shouts, then arms down.
 DANCE_RE = re.compile(r'(?:\bтанцу\w*|потанцу\w*|станцу\w*|затанцу\w*|\w*танцева\w*|\bdance\b|\bdancing\b|'
@@ -1054,8 +1055,14 @@ class RealtimeAisana(object):
                     describe(intents), problem))
 
     def report_arm_problem(self, problems):
-        """Speak up only when the sensors show a real problem after a move."""
-        self.report_problem('Arm sensor report after the last move: ', problems)
+        """Sensor problems after an arm move go to the log and the panel only.
+        Owner, Dec 4: she must not announce firmware errors to guests ("Left arm
+        moved wrong because its direction setting is inverted"). Set
+        AISANA_SPEAK_ARM_PROBLEMS=1 to hear them again."""
+        if SPEAK_ARM_PROBLEMS:
+            self.report_problem('Arm sensor report after the last move: ', problems)
+        else:
+            print('Arm problem (not spoken):', ' | '.join(problems))
 
     def dance_legs_problem(self, problem):
         """Owner, Nov 25: while dancing she does not react to obstacles (no "Stop!
