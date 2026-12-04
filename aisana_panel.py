@@ -15,6 +15,7 @@ import os
 import re
 import socketserver
 import subprocess
+import threading
 import sys
 import time
 import urllib.request
@@ -328,6 +329,28 @@ def stop():
     return {'ok': True}
 
 
+REBOOT_COMMAND = ['sudo', '-n', '/bin/systemctl', 'reboot']   # sudo rule: install_panel_service.sh
+
+
+def reboot_jetson(run=subprocess.call, later=None):
+    """Owner, Dec 4: a panel button to reboot the Jetson. Aisana is stopped first
+    (arms "x", wheels stop with the keep-alive), then the reboot starts a second
+    after the answer went out. The panel comes back on its own after the boot."""
+    if run(['sudo', '-n', '-l'] + REBOOT_COMMAND[2:], stdout=subprocess.DEVNULL,
+           stderr=subprocess.DEVNULL) != 0:
+        return {'ok': False, 'error': 'no sudo rule for reboot: run ./install_panel_service.sh once'}
+
+    def go():
+        time.sleep(1.0)
+        try:
+            stop()
+        finally:
+            run(REBOOT_COMMAND, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    (later or (lambda f: threading.Thread(target=f, daemon=True).start()))(go)
+    print('Panel: Jetson reboot requested.', flush=True)
+    return {'ok': True}
+
+
 PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Айсана — пульт</title>
@@ -389,6 +412,7 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
   <a href="/mic" style="display:block;text-align:center;padding:14px;border-radius:14px;background:#7c3aed;color:#fff;font-weight:600;text-decoration:none;font-size:17px">🎤 Микрофон iPhone — отдельная страница /mic</a>
   <div class="grid"><button id="quiet" style="grid-column:span 2" onclick="toggleQuiet()">🤫 Тихий режим: выкл</button></div>
   <div class="grid"><button style="grid-column:span 2" onclick="speedTest()">📶 Тест скорости интернета</button></div>
+  <div class="grid"><button id="rebootbtn" style="grid-column:span 2;background:#7a2e12" onclick="reboot()">🔄 Перезагрузить Джетсон</button></div>
  </div>
  <div class="card">
   <div class="row"><span>🔊 Громкость колонки</span><b id="vv">—</b></div>
@@ -427,6 +451,14 @@ async function armPos(p){const names={both:'обе руки',right:'правая
   $('armmsg').textContent=j.ok?(p==='off'?'выключено: '+names[armSide]:names[armSide]+' → '+p):'Ошибка: '+(j.error||'');
   msg(j.ok?'Готово':'Ошибка: '+(j.error||''))}catch(e){msg('Нет связи с роботом')}}
 let hTouch=0,vTouch=0,quietOn=false;
+let rebootArmed=0;
+async function reboot(){const b=$('rebootbtn');
+ if(Date.now()-rebootArmed>5000){rebootArmed=Date.now();b.textContent='⚠️ Точно? Нажми ещё раз';
+  setTimeout(()=>{if(Date.now()-rebootArmed>=5000)b.textContent='🔄 Перезагрузить Джетсон'},5100);return}
+ rebootArmed=0;b.textContent='🔄 Перезагружается…';
+ try{const j=await (await fetch('/api/reboot',{method:'POST'})).json();
+  msg(j.ok?'Джетсон перезагружается: Айсана выключена, пульт вернётся через 1–2 минуты. Потом нажми «Включить».':'Ошибка: '+(j.error||''))}
+ catch(e){msg('Нет связи с роботом')}}
 async function speedTest(){msg('Тест скорости… (~7 МБ трафика, до 30 с)');
  try{const j=await (await fetch('/api/speedtest',{method:'POST'})).json();
   msg(j.ok?'Скорость: ↓ '+j.down_mbit+' Мбит/с · ↑ '+j.up_mbit+' Мбит/с · до OpenAI '+j.openai_ms+' мс':'Ошибка: '+j.error)}catch(e){msg('Нет связи с роботом')}}
@@ -659,6 +691,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, start())
         if self.path == '/api/stop':
             return self.reply(200, stop())
+        if self.path == '/api/reboot':
+            result = reboot_jetson()
+            return self.reply(200 if result['ok'] else 503, result)
         if self.path == '/api/speedtest':
             if self.via_public_link():          # ~7 MB of the SIM's traffic: only for the team
                 return self.reply(403, {'ok': False, 'error': 'only on the robot network or Tailscale'})

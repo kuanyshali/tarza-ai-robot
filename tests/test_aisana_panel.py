@@ -169,6 +169,32 @@ class PanelTests(unittest.TestCase):
         second = aisana_panel.traffic('ethX', now=102.0, read=read)
         self.assertEqual((second['down_kbs'], second['up_kbs']), (15.0, 64.0))
 
+    def test_reboot_stops_aisana_then_reboots(self):
+        # Owner, Dec 4: a reboot button for the Jetson.
+        calls, jobs = [], []
+        stops = []
+        real_stop = aisana_panel.stop
+        aisana_panel.stop = lambda: stops.append(1)
+        try:
+            result = aisana_panel.reboot_jetson(run=lambda cmd, **k: calls.append(cmd) or 0,
+                                                later=jobs.append)
+            self.assertTrue(result['ok'])
+            real_sleep = aisana_panel.time.sleep
+            aisana_panel.time.sleep = lambda s: None
+            try:
+                jobs[0]()
+            finally:
+                aisana_panel.time.sleep = real_sleep
+        finally:
+            aisana_panel.stop = real_stop
+        self.assertEqual(stops, [1])                                    # Aisana first
+        self.assertEqual(calls[-1], ['sudo', '-n', '/bin/systemctl', 'reboot'])
+        self.assertIn('/api/reboot', aisana_panel.PAGE)
+
+    def test_reboot_without_sudo_rule(self):
+        result = aisana_panel.reboot_jetson(run=lambda cmd, **k: 1, later=lambda f: self.fail('ran'))
+        self.assertFalse(result['ok'])
+
     def test_microphone_has_its_own_page(self):
         # Owner, Nov 26: a separate page with a big microphone button, none on the panel.
         self.assertIn('id="big"', aisana_panel.MIC_PAGE)
