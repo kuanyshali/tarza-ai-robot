@@ -32,9 +32,9 @@ class UsageTests(unittest.TestCase):
         self.assertEqual((s['replies'], s['looks']), (1, 1))
         self.assertTrue(os.path.isfile(usage.path_for(usage.today())))   # the panel can read it
 
-    def test_full_model_is_the_default(self):
-        # Owner, Nov 27: the full realtime model, not mini; prices follow the model.
-        self.assertEqual(usage.DEFAULT_REALTIME_MODEL, 'gpt-realtime-2.1')
+    def test_light_model_is_the_default(self):
+        # Owner, Dec 8: back to the light (mini) model; prices follow the model.
+        self.assertEqual(usage.DEFAULT_REALTIME_MODEL, 'gpt-realtime-2.1-mini')
         self.assertEqual(usage.MODEL_PRICES['gpt-realtime-2.1']['audio_out'], 64.00)
         self.assertEqual(usage.MODEL_PRICES['gpt-realtime-2.1-mini']['audio_out'], 20.00)
 

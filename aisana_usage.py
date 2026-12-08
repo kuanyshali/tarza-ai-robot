@@ -18,9 +18,10 @@ import time
 
 USAGE_DIR = os.environ.get('AISANA_USAGE_DIR', os.path.expanduser('~/.local/share/aisana'))
 
-# The realtime model (owner, Nov 27: the full model, not mini). Override with
-# AISANA_REALTIME_MODEL; the prices below follow it.
-DEFAULT_REALTIME_MODEL = 'gpt-realtime-2.1'
+# The realtime model: mini (owner, Dec 8: back to the light model; Nov 27-Dec 8 the
+# full gpt-realtime-2.1, ~3x the cost). Override with AISANA_REALTIME_MODEL; the
+# prices below follow it.
+DEFAULT_REALTIME_MODEL = 'gpt-realtime-2.1-mini'
 REALTIME_MODEL = os.environ.get('AISANA_REALTIME_MODEL', DEFAULT_REALTIME_MODEL)
 MODEL_PRICES = {
     # per 1M tokens, OpenAI price list (Nov 2026)

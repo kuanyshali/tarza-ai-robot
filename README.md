@@ -69,7 +69,7 @@ sudo ./net_watchdog.sh --remove
 
 ### Расходы OpenAI
 
-На пульте строка «Расход сегодня ≈ $…»: ответы (модель gpt-realtime-2.1), слух (распознавание gpt-transcribe, минуты) и камера (gpt-4o-mini). Итоги дня лежат в `~/.local/share/aisana/usage-ГГГГ-ММ-ДД.json`; цены (ноябрь 2026) меняются через `AISANA_PRICE_<NAME>`. Это оценка, счёт — на странице Usage в OpenAI.
+На пульте строка «Расход сегодня ≈ $…»: ответы (модель gpt-realtime-2.1-mini), слух (распознавание gpt-transcribe, минуты) и камера (gpt-4o-mini). Итоги дня лежат в `~/.local/share/aisana/usage-ГГГГ-ММ-ДД.json`; цены (ноябрь 2026) меняются через `AISANA_PRICE_<NAME>`. Это оценка, счёт — на странице Usage в OpenAI.
 
 Экономия:
 - разговор хранится текстом, а не звуком (`AISANA_TEXT_HISTORY=1`): каждый ответ перечитывает весь разговор, а звук на входе примерно в 17 раз дороже текста;
@@ -285,7 +285,7 @@ wget -c https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip && unzi
 | `AISANA_PLAYBACK_LEAD_MS` | `300` | Тишина перед каждым ответом, чтобы колонка Xiaomi не съедала первые слоги |
 | `AISANA_ECHO_TAIL_SECONDS` | `1.0` | Сколько секунд после её речи микрофон ещё выключен (защита от эха) |
 | `AISANA_SPEAK_ARM_PROBLEMS` | `0` | 1 = вслух сообщать об ошибках датчиков рук после движения (по умолчанию только в лог) |
-| `AISANA_REALTIME_MODEL` | `gpt-realtime-2.1` | Модель realtime (полная; `gpt-realtime-2.1-mini` в ~3 раза дешевле) |
+| `AISANA_REALTIME_MODEL` | `gpt-realtime-2.1-mini` | Модель realtime (лёгкая; полная `gpt-realtime-2.1` умнее, но в ~3 раза дороже) |
 | `AISANA_REALTIME_VOICE` | `marin` | Голос: `shimmer`, `coral`, `sage`, `marin` — женские; `alloy`, `ballad`, `verse`, `ash`, `echo`, `cedar` |
 | `AISANA_REALTIME_STT_MODEL` | `gpt-transcribe` | Распознавание речи; если ключ его не поддерживает, сама переходит на `gpt-4o-mini-transcribe` |
 | `AISANA_MIC_LABEL` | `KT USB Audio` | Имя микрофона из `arecord -l`; для ReSpeaker: `ReSpeaker` |

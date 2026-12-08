@@ -35,7 +35,7 @@ Aisana (Айсана): university voice robot on an NVIDIA Jetson Nano. The owne
 
 ## Code map
 - `aisana_realtime.py` — main fast mode (OpenAI Realtime GA over websocket-client 1.3.1), model
-  gpt-realtime-2.1 (owner, Nov 27: the full model, ~3x the cost of mini). A sentence already on the
+  gpt-realtime-2.1-mini (owner, Dec 8: back to the light model; the full gpt-realtime-2.1 costs ~3x). A sentence already on the
   speaker is never cut (cancel_reply only drops unheard replies); only "стоп" and the phone's PTT force it.
 - `robot.py` — classic STT → chat → TTS loop; imports cv2 and needs OPENAI_API_KEY at import,
   so tests extract its functions via `ast` (see `tests/test_robot.py::isolated`).

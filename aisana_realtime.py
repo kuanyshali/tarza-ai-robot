@@ -46,7 +46,7 @@ from aisana_faces import parse_memory_command
 
 RATE = 24000
 CHUNK = 1440  # 30 ms of mono S16_LE PCM
-MODEL = aisana_usage.REALTIME_MODEL     # gpt-realtime-2.1 (owner, Nov 27: not mini); AISANA_REALTIME_MODEL
+MODEL = aisana_usage.REALTIME_MODEL     # gpt-realtime-2.1-mini (owner, Dec 8); AISANA_REALTIME_MODEL
 VOICE = os.environ.get('AISANA_REALTIME_VOICE', 'marin')
 BARGE_IN = os.environ.get('AISANA_REALTIME_BARGE_IN', '0') == '1'
 SILENCE_MS = int(os.environ.get('AISANA_REALTIME_SILENCE_MS', '700'))
@@ -60,7 +60,7 @@ if MAX_TURN:
     MAX_TURN = max(5.0, MAX_TURN)
 # Keep the conversation as TEXT: once a turn is answered its audio items are swapped
 # for their transcripts. Every reply re-reads the whole conversation and audio input
-# costs ~8x text ($32 vs $4 per 1M on gpt-realtime-2.1, Nov 2026).
+# costs ~17x text ($10 vs $0.60 per 1M on gpt-realtime-2.1-mini, Nov 2026).
 TEXT_HISTORY = os.environ.get('AISANA_TEXT_HISTORY', '1') == '1'
 QUIET_FILE = os.environ.get('AISANA_QUIET_FILE', os.path.expanduser('~/.local/share/aisana/quiet.txt'))
 _USAGE = []
