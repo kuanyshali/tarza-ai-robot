@@ -2403,6 +2403,29 @@ class RealtimeAisana(object):
                 return {'ok': False, 'error': 'arms not connected'}
             self.wave_hello()
             return {'ok': True}
+        if action == 'arm_reset':
+            # Owner, Dec 8: "перезагрузить Arduino". Closing and reopening the USB port
+            # restarts the Mega (DTR); its firmware starts safely (steppers hold where
+            # they are, elbows from the saved calibration) and prints "Both arms ready".
+            self.wave_id += 1                    # no wave timer may move the arm afterwards
+            old, self.arm = self.arm, None
+            if old is not None:
+                try:
+                    old.execute_many([make_intent('stop', 'both')], verify=False)
+                except Exception:
+                    pass
+                old.close()
+            time.sleep(0.5)
+            print('Panel: restarting the Arduino (arms)...')
+            self.arm_retry_at = time.monotonic()
+            self.arm = connect_from_environment()
+            if self.arm is None:
+                return {'ok': False, 'error': 'Arduino not found (USB cable?)'}
+            if self.on_arm_connected is not None:
+                self.on_arm_connected(self.arm)
+            ready = self.arm.ready.wait(15)
+            print('Arm: Arduino restarted, ' + ('ready.' if ready else 'no "Both arms ready" yet.'))
+            return {'ok': True, 'ready': bool(ready)}
         if action == 'wave_stop':
             # Panel / PS5 D-pad down: the hand stops waving, goes to the centre and its
             # servo switches OFF (checked6 "r g n"); the arm stays where it is.
@@ -3178,7 +3201,7 @@ def main():
             session = RealtimeAisana()
             session.arm, session.legs = arm, legs
             holder = {}
-            session.on_arm_connected = lambda link: holder.setdefault('arm', link)
+            session.on_arm_connected = lambda link: holder.__setitem__('arm', link)   # newest link (arm_reset)
             session.camera_stream, session.faces = camera, faces
             session.spotter = spotter
             current['session'] = session

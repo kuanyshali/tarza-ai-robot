@@ -403,6 +403,7 @@ PAGE = r"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
   </div>
   <div class="grid"><button onclick="act('wave')">👋 Помахать</button><button onclick="act('wave_stop')">✋ Перестать махать</button></div>
   <div class="grid"><button class="off-btn" style="grid-column:span 2" onclick="armPos('off')">💤 Кисть / захват выкл сразу</button></div>
+  <div class="grid"><button style="grid-column:span 2" onclick="armReset()">🔁 Перезагрузить Arduino (руки)</button></div>
  </div>
  <div class="card">
   <textarea id="text" placeholder="Текст для Айсаны"></textarea>
@@ -442,6 +443,10 @@ const msg=t=>{document.getElementById('msg').textContent=t};
 async function post(url,body){try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});const j=await r.json();msg(j.ok?'Готово':'Ошибка: '+(j.error||''));setTimeout(refresh,800)}catch(e){msg('Нет связи с роботом')}}
 const $=id=>document.getElementById(id);
 function act(a){post('/api/action',{action:a})}
+async function armReset(){msg('Перезагружаю Arduino… (до 15 с, руки остаются на месте)');
+ try{const j=await (await fetch('/api/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'arm_reset'})})).json();
+  msg(j.ok?(j.ready?'Arduino перезагружен, руки готовы':'Arduino перезагружен, но ещё не ответил «готов»'):'Ошибка: '+(j.error||''))}
+ catch(e){msg('Нет связи с роботом')}}
 let armSide='both';
 document.querySelectorAll('.arms .side').forEach(b=>b.addEventListener('click',()=>{armSide=b.dataset.side;
  document.querySelectorAll('.arms .side').forEach(x=>x.classList.toggle('sel',x===b))}));
@@ -715,7 +720,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(400, {'ok': False, 'error': 'unknown action'})
             if not running():
                 return self.reply(200, {'ok': False, 'error': 'Айсана выключена'})
-            result = aisana_control.send({'action': action, 'text': body.get('text', '')})
+            result = aisana_control.send({'action': action, 'text': body.get('text', '')},
+                                         timeout=25.0 if action == 'arm_reset' else 4.0)
             return self.reply(200, result or {'ok': False, 'error': 'Айсана не отвечает'})
         self.reply(404, {'ok': False, 'error': 'not found'})
 

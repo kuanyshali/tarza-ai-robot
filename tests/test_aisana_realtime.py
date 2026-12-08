@@ -911,6 +911,30 @@ class PanelArmTests(unittest.TestCase):
         self.assertFalse(session.panel_action('arm', 'right 7')['ok'])
         self.assertFalse(session.panel_action('arm', 'top 1')['ok'])
 
+    def test_arm_reset_reopens_the_port(self):
+        # Owner, Dec 8: "перезагрузить Arduino" from the panel.
+        session, _ = make_session()
+        old = session.arm = FakeArm()
+        closed = []
+        old.close = lambda: closed.append(1)
+        new = FakeArm()
+        new.ready = __import__('threading').Event()
+        new.ready.set()
+        connected = []
+        session.on_arm_connected = connected.append
+        real_connect, real_sleep = rt.connect_from_environment, rt.time.sleep
+        rt.connect_from_environment = lambda: new
+        rt.time.sleep = lambda s: None
+        try:
+            result = session.panel_action('arm_reset')
+        finally:
+            rt.connect_from_environment, rt.time.sleep = real_connect, real_sleep
+        self.assertEqual(result, {'ok': True, 'ready': True})
+        self.assertEqual(closed, [1])
+        self.assertIs(session.arm, new)
+        self.assertEqual(connected, [new])
+        self.assertEqual(old.calls[0][:2], ('stop', 'both'))     # "x" before the restart
+
     def test_stop_waving(self):
         # Nov 27: a separate "stop waving" (panel, PS5 D-pad down): "r g n", the arm stays.
         session, _ = make_session()
